@@ -9,6 +9,8 @@ from .installer import download_install, remove, recover
 from .calculator_view import FORMS, open_calculator, open_definition
 from .definitions import load_installed
 from .grouping import group_entries
+from .preferences import load_theme, save_theme, preferences_path
+from .themes import apply_theme
 from . import __version__
 from .modules import discover, module_directory
 
@@ -16,7 +18,7 @@ PAGES = {
     "Pulpit": "Modular Engineering Toolkit",
     "Moje kalkulatory": "Nie zainstalowano jeszcze modułów.",
     "Repozytorium": "Brak opublikowanych modułów.",
-    "Ustawienia": "Ustawienia aplikacji pojawią się w kolejnej wersji.",
+    "Ustawienia": "Wybierz wygląd aplikacji.",
 }
 
 def main():
@@ -25,7 +27,9 @@ def main():
     root.geometry("1000x640")
     root.minsize(720, 440)
     style = ttk.Style(root)
-    # Keep the platform's native widget theme and system palette.
+    native = style.theme_use()
+    theme = tk.StringVar(value=load_theme(preferences_path()))
+    apply_theme(root, theme.get(), native)
     fixed = font.nametofont("TkFixedFont")
     style.configure("Terminal.TLabel", font=fixed)
     style.configure("Terminal.TButton", font=fixed, padding=8)
@@ -46,6 +50,15 @@ def main():
     rule.bind("<Configure>", lambda event: rule.configure(text="-" * max(1, event.width // max(1, fixed.measure("-")))))
     description = ttk.Label(body, wraplength=440)
     description.pack(anchor="w")
+    settings = ttk.Frame(body)
+    def change_theme():
+        try:
+            save_theme(preferences_path(), theme.get())
+            apply_theme(root, theme.get(), native)
+        except (OSError, ValueError, tk.TclError) as exc:
+            messagebox.showerror("Ustawienia", str(exc))
+    for value, label in (("system","Systemowy"),("light","Jasny"),("dark","Ciemny")):
+        ttk.Radiobutton(settings, text=label, value=value, variable=theme, command=change_theme).pack(anchor="w", pady=6)
     results = Queue()
     request_id = 0
     busy = False
@@ -136,6 +149,7 @@ def main():
         entries = []
         search.set("")
         render()
+        settings.pack_forget()
         search_entry.pack_forget()
         listing.pack_forget()
         actions.pack_forget()
@@ -143,6 +157,8 @@ def main():
         remove_button.pack_forget()
         open_button.pack_forget()
         description.configure(text=PAGES[page])
+        if page == "Ustawienia":
+            settings.pack(anchor="w", pady=12)
         if page in ("Repozytorium", "Moje kalkulatory"):
             search_entry.pack(fill="x", pady=(12, 0))
             listing.pack(fill="both", expand=True, pady=12)
