@@ -9,7 +9,7 @@ import tempfile
 import stat
 import zipfile
 from pathlib import Path
-from urllib.request import urlopen
+from .network import urlopen
 from .modules import discover
 from .definitions import parse
 
