@@ -1,0 +1,31 @@
+name: Desktop builds
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            artifact: DRYNIO_CALC-Windows-x64
+          - os: ubuntu-22.04
+            artifact: DRYNIO_CALC-Linux-x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pyinstaller==6.11.1
+      - run: python -m unittest discover -s tests -v
+      - run: python -m PyInstaller --clean --noconfirm --onefile --windowed --name DRYNIO_CALC --paths . scripts/desktop_entry.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/DRYNIO_CALC*
+          if-no-files-found: error
