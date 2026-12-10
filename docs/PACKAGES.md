@@ -13,10 +13,14 @@ Never overwrite a published package; increment its module version.
 
 ## Recovery
 
-Install and remove operations share an atomic .mutation-lock directory.
-After abrupt termination, close all application instances before inspecting
-the module directory (~/.drynio_calc/modules). A stale empty lock may then be
-removed manually. If .recovery-<id> exists, preserve it until the installed
-module has been verified; if the target is missing, restore the backup by
-renaming it to <id>. Do not delete the backup blindly. Hidden .stage-* folders
-may remain after a crash. Automatic crash recovery is not implemented.
+Install, remove and recovery share an OS-owned lock on .mutation-lock.
+The lock file persists; do not delete it while any application instance runs.
+The operating system releases the lock when the process exits.
+Opening installed modules or starting a mutation restores a missing target
+from its backup, validates committed targets before deleting backups, and
+cleans abandoned staging directories.
+
+Invalid targets and legacy directory locks require manual inspection.
+Close all instances before inspecting ~/.drynio_calc/modules.
+Preserve recovery backups until their contents have been verified.
+This handles interrupted processes, not guaranteed durability after power loss.

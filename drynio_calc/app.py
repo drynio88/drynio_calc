@@ -5,7 +5,7 @@ from threading import Thread
 from queue import Queue, Empty
 from .repository import fetch_catalog
 from tkinter import ttk, messagebox
-from .installer import download_install, remove
+from .installer import download_install, remove, recover
 from .calculator_view import FORMS, open_calculator, open_definition
 from .definitions import load_installed
 from .grouping import group_entries
@@ -154,11 +154,12 @@ def main():
                 open_button.pack(side="left")
                 remove_button.pack(side="left")
                 try:
+                    recover(module_directory())
                     modules, errors = discover(module_directory())
                     entries = [(m, None) for m in modules]
                     render()
                     description.configure(text="; ".join(errors) or ("Wybierz moduł" if entries else PAGES[page]))
-                except OSError as exc:
+                except (OSError, ValueError) as exc:
                     description.configure(text=str(exc))
     for page in PAGES:
         ttk.Button(sidebar, text="[ " + page + " ]", style="Terminal.TButton", command=lambda p=page: show(p)).pack(fill="x", padx=12, pady=4)
