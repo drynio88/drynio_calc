@@ -1,0 +1,42 @@
+"""Desktop shell; module installation is not enabled yet."""
+import tkinter as tk
+from tkinter import ttk
+from . import __version__
+
+PAGES = {
+    "Pulpit": "Modular Engineering Toolkit",
+    "Moje kalkulatory": "Nie zainstalowano jeszcze modułów.",
+    "Repozytorium": "Katalog GitHub pojawi się w kolejnej wersji.",
+    "Ustawienia": "Ustawienia aplikacji pojawią się w kolejnej wersji.",
+}
+
+def main():
+    root = tk.Tk()
+    root.title(f"DRYNIO_CALC {__version__}")
+    root.geometry("1000x640")
+    root.minsize(720, 440)
+    root.configure(bg="#ffffff")
+    style = ttk.Style(root)
+    style.theme_use("clam")
+    style.configure("TFrame", background="#ffffff")
+    style.configure("TLabel", background="#ffffff", foreground="#171717")
+    style.configure("TButton", padding=10)
+    sidebar = tk.Frame(root, bg="#171717", width=230)
+    sidebar.pack(side="left", fill="y")
+    sidebar.pack_propagate(False)
+    tk.Label(sidebar, text="DRYNIO_CALC", bg="#171717", fg="white",
+             font=("TkFixedFont", 17, "bold"), pady=24).pack()
+    body = ttk.Frame(root, padding=32)
+    body.pack(side="left", fill="both", expand=True)
+    heading = ttk.Label(body, font=("TkDefaultFont", 24, "bold"))
+    heading.pack(anchor="w", pady=(0, 20))
+    description = ttk.Label(body, wraplength=440)
+    description.pack(anchor="w")
+    def show(page):
+        heading.configure(text=page)
+        description.configure(text=PAGES[page])
+    for page in PAGES:
+        ttk.Button(sidebar, text=page, command=lambda p=page: show(p)).pack(fill="x", padx=12, pady=4)
+    tk.Label(sidebar, text=f"v{__version__}", bg="#171717", fg="#cccccc").pack(side="bottom", pady=20)
+    show("Pulpit")
+    root.mainloop()
