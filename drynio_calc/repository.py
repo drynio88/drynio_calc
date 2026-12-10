@@ -1,7 +1,7 @@
 """Read-only catalog from the official repository."""
 import json
 import re
-from urllib.request import urlopen
+from .network import urlopen
 from urllib.error import HTTPError
 from .modules import Module
 
