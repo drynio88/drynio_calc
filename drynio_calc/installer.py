@@ -1,10 +1,10 @@
 """Verified data-only module installation. Never imports module code."""
 import hashlib
 import io
-import json
 import re
 import shutil
 import tempfile
+import stat
 import zipfile
 from pathlib import Path
 from urllib.request import urlopen
@@ -19,26 +19,36 @@ def install(root, module, digest, raw):
     if len(raw) > MAX_PACKAGE or not re.fullmatch(r"[a-f0-9]{64}", digest) or hashlib.sha256(raw).hexdigest() != digest:
         raise ValueError("Package integrity failure")
     root = Path(root)
+    if root.is_symlink():
+        raise ValueError("Invalid module root")
     root.mkdir(parents=True, exist_ok=True)
     target = root / module.id
     if target.is_symlink() or (target.exists() and not target.is_dir()):
         raise ValueError("Invalid target")
     with tempfile.TemporaryDirectory(dir=root) as tmp:
-        stage = Path(tmp) / module.id
+        stage_root = Path(tmp) / "stage"
+        stage_root.mkdir()
+        stage = stage_root / module.id
         stage.mkdir()
         with zipfile.ZipFile(io.BytesIO(raw)) as archive:
             entries = archive.infolist()
             names = [e.filename for e in entries]
-            if len(names) != len(set(names)) or set(names) - {"manifest.json", "calculator.py", "view.py"} or "manifest.json" not in names:
+            if len(names) != len(set(names)) or set(names) - {"manifest.json", "calculator.json"} or "manifest.json" not in names:
                 raise ValueError("Invalid package contents")
             if sum(e.file_size for e in entries) > MAX_PACKAGE:
                 raise ValueError("Expanded package too large")
             for entry in entries:
+                mode = stat.S_IFMT(entry.external_attr >> 16)
+                if entry.is_dir() or mode not in (0, stat.S_IFREG):
+                    raise ValueError("Invalid archive entry type")
                 (stage / entry.filename).write_bytes(archive.read(entry))
-        found, errors = discover(Path(tmp))
+        found, errors = discover(stage_root)
         if errors or found != [module]:
             raise ValueError("Manifest mismatch")
-        backup = Path(tmp) / "backup"
+        # Keep recovery data outside the temporary staging directory.
+        backup = root / (".recovery-" + module.id)
+        if backup.exists() or backup.is_symlink():
+            raise ValueError("Previous update requires recovery")
         if target.exists():
             target.rename(backup)
         try:
@@ -47,11 +57,16 @@ def install(root, module, digest, raw):
             if backup.exists():
                 backup.rename(target)
             raise
+        if backup.exists():
+            shutil.rmtree(backup)
 
 def remove(root, module_id):
     if not re.fullmatch(r"[a-z][a-z0-9_]{0,63}", module_id):
         raise ValueError("Invalid ID")
-    target = Path(root) / module_id
+    root = Path(root)
+    if root.is_symlink():
+        raise ValueError("Invalid module root")
+    target = root / module_id
     if target.is_symlink():
         raise ValueError("Invalid target")
     shutil.rmtree(target)

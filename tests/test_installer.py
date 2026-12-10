@@ -35,3 +35,22 @@ class InstallerTests(unittest.TestCase):
                 install(Path(tmp), Module("poe","PoE","1.0.0","CCTV","Power"), hashlib.sha256(raw).hexdigest(), raw)
             with self.assertRaises(ValueError):
                 remove(Path(tmp), "../escape")
+    def test_backup_id_and_executable_rejection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for version in ("1.0.0", "1.1.0"):
+                module = Module("backup", "Backup", version, "IT", "Test")
+                buf = io.BytesIO()
+                with zipfile.ZipFile(buf, "w") as z:
+                    z.writestr("manifest.json", json.dumps(asdict(module)))
+                raw = buf.getvalue()
+                install(root, module, hashlib.sha256(raw).hexdigest(), raw)
+                self.assertEqual(discover(root), ([module], []))
+            buf = io.BytesIO()
+            with zipfile.ZipFile(buf, "w") as z:
+                z.writestr("manifest.json", json.dumps(asdict(module)))
+                z.writestr("calculator.py", "raise RuntimeError()")
+            raw = buf.getvalue()
+            with self.assertRaises(ValueError):
+                install(root, module, hashlib.sha256(raw).hexdigest(), raw)
+            self.assertEqual(discover(root), ([module], []))
