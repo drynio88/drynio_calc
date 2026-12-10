@@ -1,0 +1,50 @@
+name: Publish modules
+on:
+  push:
+    branches: [main]
+    paths:
+      - scripts/build_modules.py
+      - .github/workflows/publish-modules.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: module-publication
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -v
+      - run: python scripts/build_modules.py
+      - name: Publish and verify packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS=$'\t' read -r id version digest; do
+            tag="$id-$version"
+            asset="$id.zip"
+            if ! gh release view "$tag" >/dev/null 2>&1; then
+              gh release create "$tag" "dist/modules/$asset" --target "$GITHUB_SHA" --title "$tag" --notes "DRYNIO_CALC module $tag"
+            fi
+            tmp=$(mktemp -d)
+            gh release download "$tag" --pattern "$asset" --dir "$tmp"
+            printf '%s  %s\n' "$digest" "$tmp/$asset" | sha256sum --check
+            rm -rf "$tmp"
+          done < <(jq -r '.modules[] | [.id,.version,.sha256] | @tsv' dist/modules/catalog.json)
+      - name: Publish verified catalog
+        run: |
+          cp dist/modules/catalog.json repository/catalog.json
+          git add repository/catalog.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Publish verified module catalog"
+          git push origin HEAD:main
