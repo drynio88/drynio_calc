@@ -66,19 +66,37 @@ def main():
     entries = []
     search = tk.StringVar()
     search_entry = ttk.Entry(body, textvariable=search)
-    listing = ttk.Treeview(body, columns=("version",), selectmode="browse", height=12)
+    listing = ttk.Treeview(body, columns=("version","status"), selectmode="browse", height=12)
     listing.heading("#0", text="Kategoria / kalkulator")
     listing.heading("version", text="Wersja")
     listing.column("version", width=90, stretch=False)
+    listing.heading("status", text="Status")
+    listing.column("status", width=140, stretch=False)
+    details = ttk.Label(body, wraplength=480, justify="left")
+    installed = {}
     visible = {}
+    def status(module):
+        local = installed.get(module.id)
+        if local is None:
+            return "Not installed"
+        if tuple(map(int, local.version.split("."))) < tuple(map(int, module.version.split("."))):
+            return "Update available"
+        return "Installed"
+    descriptions = {
+        "cctv_storage": "Estimate recording storage requirements from camera count, bitrate, retention period and recording duty cycle.",
+        "poe": "Calculate the total PoE power demand and recommended switch power budget.",
+        "bandwidth": "Estimate aggregate camera network bandwidth, including a configurable safety margin.",
+        "dori": "Estimate pixel density and maximum scene widths for detection, observation, recognition and identification.",
+    }
     def render():
         listing.delete(*listing.get_children())
         visible.clear()
+        details.configure(text="")
         for category, items in group_entries(entries, search.get()):
             parent = listing.insert("", "end", text=category, open=True)
             for item in items:
                 module = item[0]
-                node = listing.insert(parent, "end", text=module.name, values=(module.version,))
+                node = listing.insert(parent, "end", text=module.name, values=(module.version, status(module) if current_page == "Repozytorium" else "Installed"))
                 visible[node] = item
     search.trace_add("write", lambda *_: render())
     actions = ttk.Frame(body)
@@ -114,6 +132,10 @@ def main():
     def selected():
         nodes = listing.selection()
         return visible.get(nodes[0]) if nodes else None
+    def describe(event=None):
+        item = selected()
+        details.configure(text=descriptions.get(item[0].id, item[0].description) if item else "")
+    listing.bind("<<TreeviewSelect>>", describe)
     def install_selected():
         item = selected()
         if item and not busy and current_page == "Repozytorium":
@@ -125,7 +147,7 @@ def main():
                 start(lambda: remove(module_directory(), item[0].id))
     def open_selected():
         item = selected()
-        if item and not busy and current_page == "Moje kalkulatory":
+        if item and not busy and (current_page == "Moje kalkulatory" or (current_page == "Repozytorium" and item[0].id in installed)):
             try:
                 data = load_installed(module_directory(), item[0].id)
                 if data is not None:
@@ -136,6 +158,12 @@ def main():
                     messagebox.showinfo("Moduł", "Brak obsługi tego kalkulatora.")
             except (OSError, ValueError) as exc:
                 messagebox.showerror("Moduł", str(exc))
+    def double_click(event):
+        node = listing.identify_row(event.y)
+        if node in visible:
+            listing.selection_set(node)
+            open_selected()
+    listing.bind("<Double-1>", double_click)
     open_button = ttk.Button(actions, text="Otwórz", command=open_selected)
     install_button = ttk.Button(actions, text="Zainstaluj / Aktualizuj", command=install_selected)
     remove_button = ttk.Button(actions, text="Usuń", command=remove_selected)
@@ -149,6 +177,7 @@ def main():
         entries = []
         search.set("")
         render()
+        details.pack_forget()
         settings.pack_forget()
         search_entry.pack_forget()
         listing.pack_forget()
@@ -162,7 +191,14 @@ def main():
         if page in ("Repozytorium", "Moje kalkulatory"):
             search_entry.pack(fill="x", pady=(12, 0))
             listing.pack(fill="both", expand=True, pady=12)
+            details.pack(fill="x", pady=(0,12))
             actions.pack(fill="x")
+            installed.clear()
+            try:
+                local, _ = discover(module_directory())
+                installed.update((m.id,m) for m in local)
+            except (OSError, ValueError):
+                pass
             if page == "Repozytorium":
                 install_button.pack(side="left")
                 start(lambda: fetch_catalog(packages=True))
