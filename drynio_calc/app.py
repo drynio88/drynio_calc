@@ -5,6 +5,7 @@ from queue import Queue, Empty
 from .repository import fetch_catalog
 from tkinter import ttk, messagebox
 from .installer import download_install, remove
+from .calculator_view import FORMS, open_calculator
 from . import __version__
 from .modules import discover, module_directory
 
@@ -87,6 +88,14 @@ def main():
         if item and not busy and current_page == "Moje kalkulatory":
             if messagebox.askyesno("Usuń", f"Usunąć {item[0].name}?"):
                 start(lambda: remove(module_directory(), item[0].id))
+    def open_selected():
+        item = selected()
+        if item and not busy and current_page == "Moje kalkulatory":
+            if item[0].id in FORMS:
+                open_calculator(root, item[0].id)
+            else:
+                messagebox.showinfo("Moduł", "Brak obsługi tego kalkulatora.")
+    open_button = ttk.Button(actions, text="Otwórz", command=open_selected)
     install_button = ttk.Button(actions, text="Zainstaluj / Aktualizuj", command=install_selected)
     remove_button = ttk.Button(actions, text="Usuń", command=remove_selected)
     def show(page):
@@ -102,6 +111,7 @@ def main():
         actions.pack_forget()
         install_button.pack_forget()
         remove_button.pack_forget()
+        open_button.pack_forget()
         description.configure(text=PAGES[page])
         if page in ("Repozytorium", "Moje kalkulatory"):
             listing.pack(fill="both", expand=True, pady=12)
@@ -110,6 +120,7 @@ def main():
                 install_button.pack(side="left")
                 start(lambda: fetch_catalog(packages=True))
             else:
+                open_button.pack(side="left")
                 remove_button.pack(side="left")
                 try:
                     modules, errors = discover(module_directory())
