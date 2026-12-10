@@ -47,7 +47,7 @@ def _install(root, module, digest, raw):
     target = root / module.id
     if target.is_symlink() or (target.exists() and not target.is_dir()):
         raise ValueError("Invalid target")
-    with tempfile.TemporaryDirectory(dir=root) as tmp:
+    with tempfile.TemporaryDirectory(dir=root, prefix='.stage-') as tmp:
         stage_root = Path(tmp) / "stage"
         stage_root.mkdir()
         stage = stage_root / module.id
@@ -98,6 +98,9 @@ def _remove(root, module_id):
     target = root / module_id
     if target.is_symlink():
         raise ValueError("Invalid target")
+    backup = root / ('.recovery-' + module_id)
+    if backup.exists() or backup.is_symlink():
+        raise ValueError('Previous update requires recovery')
     shutil.rmtree(target)
 
 def download_install(root, module, digest):
