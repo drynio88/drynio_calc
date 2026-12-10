@@ -6,7 +6,8 @@ from queue import Queue, Empty
 from .repository import fetch_catalog
 from tkinter import ttk, messagebox
 from .installer import download_install, remove
-from .calculator_view import FORMS, open_calculator
+from .calculator_view import FORMS, open_calculator, open_definition
+from .definitions import load_installed
 from .grouping import group_entries
 from . import __version__
 from .modules import discover, module_directory
@@ -112,10 +113,16 @@ def main():
     def open_selected():
         item = selected()
         if item and not busy and current_page == "Moje kalkulatory":
-            if item[0].id in FORMS:
-                open_calculator(root, item[0].id)
-            else:
-                messagebox.showinfo("Moduł", "Brak obsługi tego kalkulatora.")
+            try:
+                data = load_installed(module_directory(), item[0].id)
+                if data is not None:
+                    open_definition(root, item[0].name, data)
+                elif item[0].id in FORMS:
+                    open_calculator(root, item[0].id)
+                else:
+                    messagebox.showinfo("Moduł", "Brak obsługi tego kalkulatora.")
+            except (OSError, ValueError) as exc:
+                messagebox.showerror("Moduł", str(exc))
     open_button = ttk.Button(actions, text="Otwórz", command=open_selected)
     install_button = ttk.Button(actions, text="Zainstaluj / Aktualizuj", command=install_selected)
     remove_button = ttk.Button(actions, text="Usuń", command=remove_selected)
