@@ -1,0 +1,37 @@
+"""Native forms for supported calculator IDs; never import downloaded Python."""
+import tkinter as tk
+from tkinter import ttk
+from .cctv import storage, poe, bandwidth, dori
+
+FORMS = {
+    "cctv_storage": (storage, [("Kamery",6),("Bitrate Mb/s",4),("Dni",14),("Nagrywanie %",100),("Zapas %",20)], ["GB/dzień","TB","TB z zapasem"]),
+    "poe": (poe, [("Urządzenia",6),("Moc maks. W",8),("Zapas %",25)], ["Moc W","Budżet W"]),
+    "bandwidth": (bandwidth, [("Kamery",6),("Bitrate Mb/s",4),("Zapas %",25)], ["Mb/s","Mb/s z zapasem"]),
+    "dori": (dori, [("Piksele poziomo",2560),("Szerokość sceny m",10)], ["px/m","Detekcja m","Obserwacja m","Rozpoznanie m","Identyfikacja m"]),
+}
+
+def open_calculator(parent, module_id):
+    fn, fields, labels = FORMS[module_id]
+    window = tk.Toplevel(parent)
+    window.title(module_id)
+    frame = ttk.Frame(window, padding=24)
+    frame.pack(fill="both", expand=True)
+    inputs = []
+    for i, (label, default) in enumerate(fields):
+        ttk.Label(frame, text=label).grid(row=i,column=0,sticky="w",pady=4)
+        entry = ttk.Entry(frame)
+        entry.insert(0,str(default))
+        entry.grid(row=i,column=1,padx=12,pady=4)
+        inputs.append(entry)
+    result = ttk.Label(frame, justify="left")
+    def calculate():
+        try:
+            values = fn(*(float(e.get().replace(",", ".")) for e in inputs))
+            if module_id == "dori":
+                values = (values[0], *values[1])
+            result.configure(text="\n".join(f"{label}: {value:.3f}" for label,value in zip(labels,values)))
+        except (ValueError, OverflowError) as exc:
+            result.configure(text=str(exc))
+    ttk.Button(frame,text="Oblicz",command=calculate).grid(row=len(fields),columnspan=2,pady=12)
+    result.grid(row=len(fields)+1,columnspan=2,sticky="w")
+    calculate()
