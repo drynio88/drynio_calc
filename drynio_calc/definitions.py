@@ -61,3 +61,20 @@ def calculate(data, values):
             raise ValueError("Invalid value: " + field["label"])
         clean[key] = value
     return [(output["label"], evaluate(output["expression"],clean)) for output in data["outputs"]]
+
+
+def load_installed(root, module_id):
+    from pathlib import Path
+    if not isinstance(module_id,str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,63}",module_id):
+        raise ValueError("Invalid module ID")
+    root = Path(root)
+    folder = root / module_id
+    path = folder / "calculator.json"
+    if root.is_symlink() or folder.is_symlink() or path.is_symlink():
+        raise ValueError("Invalid module path")
+    if not path.exists():
+        return None
+    if not path.is_file():
+        raise ValueError("Invalid definition file")
+    with path.open("rb") as stream:
+        return parse(stream.read(MAX_DEFINITION + 1))
