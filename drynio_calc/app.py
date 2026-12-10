@@ -2,6 +2,7 @@
 import tkinter as tk
 from tkinter import ttk
 from . import __version__
+from .modules import discover, module_directory
 
 PAGES = {
     "Pulpit": "Modular Engineering Toolkit",
@@ -34,7 +35,16 @@ def main():
     description.pack(anchor="w")
     def show(page):
         heading.configure(text=page)
-        description.configure(text=PAGES[page])
+        if page == "Moje kalkulatory":
+            try:
+                modules, errors = discover(module_directory())
+                lines = [f"{m.name} — {m.version} ({m.category})" for m in modules]
+                lines.extend(errors)
+                description.configure(text="\n".join(lines) or PAGES[page])
+            except OSError as exc:
+                description.configure(text=f"Błąd katalogu: {exc}")
+        else:
+            description.configure(text=PAGES[page])
     for page in PAGES:
         ttk.Button(sidebar, text=page, command=lambda p=page: show(p)).pack(fill="x", padx=12, pady=4)
     tk.Label(sidebar, text=f"v{__version__}", bg="#171717", fg="#cccccc").pack(side="bottom", pady=20)

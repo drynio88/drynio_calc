@@ -4,7 +4,7 @@ from drynio_calc.app import PAGES
 
 class FoundationTests(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(__version__, "0.0.1")
+        self.assertEqual(__version__, "0.0.2")
 
     def test_navigation(self):
         self.assertEqual(set(PAGES), {"Pulpit", "Moje kalkulatory", "Repozytorium", "Ustawienia"})
