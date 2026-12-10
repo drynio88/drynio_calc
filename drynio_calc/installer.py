@@ -2,6 +2,7 @@
 from contextlib import contextmanager
 import hashlib
 import io
+import os
 import re
 import shutil
 import tempfile
@@ -22,17 +23,61 @@ def mutation_lock(root):
         raise ValueError("Invalid module root")
     root.mkdir(parents=True, exist_ok=True)
     lock = root / ".mutation-lock"
-    try:
-        lock.mkdir()
-    except FileExistsError as exc:
-        raise ValueError("Inna operacja trwa lub wymagana jest kontrola blokady po awarii") from exc
-    try:
-        yield
-    finally:
-        lock.rmdir()
+    if lock.is_symlink() or (lock.exists() and not lock.is_file()):
+        raise ValueError("Legacy or invalid lock requires inspection")
+    with lock.open("a+b") as stream:
+        if stream.tell() == 0:
+            stream.write(b"0")
+            stream.flush()
+        stream.seek(0)
+        try:
+            if os.name == "nt":
+                import msvcrt
+                msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as exc:
+            raise ValueError("Inna operacja trwa") from exc
+        try:
+            yield
+        finally:
+            stream.seek(0)
+            if os.name == "nt":
+                msvcrt.locking(stream.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                fcntl.flock(stream.fileno(), fcntl.LOCK_UN)
+
+def _recover(root):
+    root = Path(root)
+    for backup in sorted(root.glob(".recovery-*")):
+        mid = backup.name[len(".recovery-"):]
+        if not re.fullmatch(r"[a-z][a-z0-9_]{0,63}", mid) or backup.is_symlink() or not backup.is_dir():
+            raise ValueError("Invalid recovery directory")
+        target = root / mid
+        if target.is_symlink() or (target.exists() and not target.is_dir()):
+            raise ValueError("Invalid recovery target")
+        if not target.exists():
+            backup.rename(target)
+        else:
+            # Keep the committed target; validate it before discarding backup.
+            modules, _ = discover(root)
+            if not any(m.id == mid for m in modules):
+                raise ValueError("Invalid committed module; backup preserved")
+            from .definitions import load_installed
+            load_installed(root, mid)
+            shutil.rmtree(backup)
+    for stage in root.glob(".stage-*"):
+        if stage.is_dir() and not stage.is_symlink():
+            shutil.rmtree(stage)
+
+def recover(root):
+    with mutation_lock(root):
+        _recover(root)
 
 def install(root, module, digest, raw):
     with mutation_lock(root):
+        _recover(root)
         _install(root, module, digest, raw)
 
 def _install(root, module, digest, raw):
@@ -87,6 +132,7 @@ def _install(root, module, digest, raw):
 
 def remove(root, module_id):
     with mutation_lock(root):
+        _recover(root)
         _remove(root, module_id)
 
 def _remove(root, module_id):
