@@ -1,4 +1,37 @@
 {
   "schema": 1,
-  "modules": []
+  "modules": [
+    {
+      "id": "cctv_storage",
+      "name": "Pojemność dysków CCTV",
+      "version": "1.0.0",
+      "category": "CCTV",
+      "description": "Szacowanie miejsca na nagrania",
+      "sha256": "b1f78344af17ebb71b44e6f08990b6773c255999d3af91f3f227685148c548a7"
+    },
+    {
+      "id": "poe",
+      "name": "Budżet PoE",
+      "version": "1.0.0",
+      "category": "CCTV",
+      "description": "Moc urządzeń i zapas",
+      "sha256": "07b1181acc9301da79188bd20fe200f48a6b0f0a78229e80b546ba9842834e85"
+    },
+    {
+      "id": "bandwidth",
+      "name": "Przepustowość sieci",
+      "version": "1.0.0",
+      "category": "CCTV",
+      "description": "Łączny bitrate kamer",
+      "sha256": "bac87bd472c94d825d63b882da2372c42b3612750a00758afc2cb3b5d81f8f1d"
+    },
+    {
+      "id": "dori",
+      "name": "DORI",
+      "version": "1.0.0",
+      "category": "CCTV",
+      "description": "Gęstość pikseli i szerokość sceny",
+      "sha256": "833323f3de8cbec367569856d10db91ea85ec1dc7dcd0796ff80af0710513af0"
+    }
+  ]
 }
