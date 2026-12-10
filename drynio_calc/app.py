@@ -1,5 +1,6 @@
 """Desktop shell and module manager."""
 import tkinter as tk
+from tkinter import font
 from threading import Thread
 from queue import Queue, Empty
 from .repository import fetch_catalog
@@ -22,21 +23,26 @@ def main():
     root.title(f"DRYNIO_CALC {__version__}")
     root.geometry("1000x640")
     root.minsize(720, 440)
-    root.configure(bg="#ffffff")
     style = ttk.Style(root)
-    style.theme_use("clam")
-    style.configure("TFrame", background="#ffffff")
-    style.configure("TLabel", background="#ffffff", foreground="#171717")
-    style.configure("TButton", padding=10)
-    sidebar = tk.Frame(root, bg="#171717", width=230)
+    # Keep the platform's native widget theme and system palette.
+    fixed = font.nametofont("TkFixedFont")
+    style.configure("Terminal.TLabel", font=fixed)
+    style.configure("Terminal.TButton", font=fixed, padding=8)
+    style.configure("Treeview", font=fixed, rowheight=26)
+    style.configure("Treeview.Heading", font=fixed)
+    sidebar = ttk.Frame(root, width=230)
     sidebar.pack(side="left", fill="y")
     sidebar.pack_propagate(False)
-    tk.Label(sidebar, text="DRYNIO_CALC", bg="#171717", fg="white",
-             font=("TkFixedFont", 17, "bold"), pady=24).pack()
-    body = ttk.Frame(root, padding=32)
+    ttk.Label(sidebar, text="DRYNIO_", font=(fixed.actual("family"), 19, "bold")).pack(pady=(24, 4))
+    ttk.Label(sidebar, text="ENGINEERING TOOLKIT", style="Terminal.TLabel").pack()
+    ttk.Label(sidebar, text="----------------------", style="Terminal.TLabel").pack(pady=12)
+    body = ttk.Frame(root, padding=24)
     body.pack(side="left", fill="both", expand=True)
-    heading = ttk.Label(body, font=("TkDefaultFont", 24, "bold"))
-    heading.pack(anchor="w", pady=(0, 20))
+    heading = ttk.Label(body, font=(fixed.actual("family"), 20, "bold"))
+    heading.pack(anchor="w", pady=(0, 8))
+    rule = ttk.Label(body, style="Terminal.TLabel")
+    rule.pack(fill="x", pady=(0, 12))
+    rule.bind("<Configure>", lambda event: rule.configure(text="-" * max(1, event.width // max(1, fixed.measure("-")))))
     description = ttk.Label(body, wraplength=440)
     description.pack(anchor="w")
     results = Queue()
@@ -148,8 +154,8 @@ def main():
                 except OSError as exc:
                     description.configure(text=str(exc))
     for page in PAGES:
-        ttk.Button(sidebar, text=page, command=lambda p=page: show(p)).pack(fill="x", padx=12, pady=4)
-    tk.Label(sidebar, text=f"v{__version__}", bg="#171717", fg="#cccccc").pack(side="bottom", pady=20)
+        ttk.Button(sidebar, text="[ " + page + " ]", style="Terminal.TButton", command=lambda p=page: show(p)).pack(fill="x", padx=12, pady=4)
+    ttk.Label(sidebar, text=f"v{__version__} // READY", style="Terminal.TLabel").pack(side="bottom", pady=20)
     show("Pulpit")
     root.after(100, poll)
     root.mainloop()
