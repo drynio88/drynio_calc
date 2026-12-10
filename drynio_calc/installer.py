@@ -55,3 +55,11 @@ def remove(root, module_id):
     if target.is_symlink():
         raise ValueError("Invalid target")
     shutil.rmtree(target)
+
+def download_install(root, module, digest):
+    if not re.fullmatch(r"[a-z][a-z0-9_]{0,63}", module.id) or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", module.version):
+        raise ValueError("Invalid package identity")
+    url = BASE + f"{module.id}-{module.version}/{module.id}.zip"
+    with urlopen(url, timeout=15) as response:
+        raw = response.read(MAX_PACKAGE + 1)
+    install(root, module, digest, raw)
