@@ -7,7 +7,7 @@ from .modules import Module
 CATALOG_URL = "https://raw.githubusercontent.com/drynio88/drynio_calc/main/repository/catalog.json"
 MAX_BYTES = 262144
 
-def parse_catalog(raw):
+def parse_catalog(raw, packages=False):
     if len(raw) > MAX_BYTES:
         raise ValueError("Catalog too large")
     data = json.loads(raw)
@@ -26,11 +26,18 @@ def parse_catalog(raw):
         if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", fields["version"]):
             raise ValueError("Invalid version")
         seen.add(mid)
-        modules.append(Module(**fields))
+        module = Module(**fields)
+        if packages:
+            digest = entry.get("sha256")
+            if not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest):
+                raise ValueError("Invalid package digest")
+            modules.append((module, digest))
+        else:
+            modules.append(module)
     return modules
 
-def fetch_catalog():
+def fetch_catalog(packages=False):
     with urlopen(CATALOG_URL, timeout=10) as response:
         if response.geturl() != CATALOG_URL:
             raise ValueError("Unexpected catalog URL")
-        return parse_catalog(response.read(MAX_BYTES + 1))
+        return parse_catalog(response.read(MAX_BYTES + 1), packages=packages)
