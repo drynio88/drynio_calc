@@ -6,6 +6,7 @@ from .repository import fetch_catalog
 from tkinter import ttk, messagebox
 from .installer import download_install, remove
 from .calculator_view import FORMS, open_calculator
+from .grouping import group_entries
 from . import __version__
 from .modules import discover, module_directory
 
@@ -43,7 +44,23 @@ def main():
     busy = False
     current_page = "Pulpit"
     entries = []
-    listing = tk.Listbox(body, height=12)
+    search = tk.StringVar()
+    search_entry = ttk.Entry(body, textvariable=search)
+    listing = ttk.Treeview(body, columns=("version",), selectmode="browse", height=12)
+    listing.heading("#0", text="Kategoria / kalkulator")
+    listing.heading("version", text="Wersja")
+    listing.column("version", width=90, stretch=False)
+    visible = {}
+    def render():
+        listing.delete(*listing.get_children())
+        visible.clear()
+        for category, items in group_entries(entries, search.get()):
+            parent = listing.insert("", "end", text=category, open=True)
+            for item in items:
+                module = item[0]
+                node = listing.insert(parent, "end", text=module.name, values=(module.version,))
+                visible[node] = item
+    search.trace_add("write", lambda *_: render())
     actions = ttk.Frame(body)
     def worker(token, operation):
         try:
@@ -69,16 +86,14 @@ def main():
                     show(current_page)
                 else:
                     entries = data
-                    listing.delete(0, tk.END)
-                    for module, digest in entries:
-                        listing.insert(tk.END, f"{module.name} — {module.version}")
+                    render()
                     description.configure(text="Wybierz moduł" if entries else PAGES[current_page])
         except Empty:
             pass
         root.after(100, poll)
     def selected():
-        indices = listing.curselection()
-        return entries[indices[0]] if indices else None
+        nodes = listing.selection()
+        return visible.get(nodes[0]) if nodes else None
     def install_selected():
         item = selected()
         if item and not busy and current_page == "Repozytorium":
@@ -105,8 +120,10 @@ def main():
         request_id += 1
         current_page = page
         heading.configure(text=page)
-        listing.delete(0, tk.END)
         entries = []
+        search.set("")
+        render()
+        search_entry.pack_forget()
         listing.pack_forget()
         actions.pack_forget()
         install_button.pack_forget()
@@ -114,6 +131,7 @@ def main():
         open_button.pack_forget()
         description.configure(text=PAGES[page])
         if page in ("Repozytorium", "Moje kalkulatory"):
+            search_entry.pack(fill="x", pady=(12, 0))
             listing.pack(fill="both", expand=True, pady=12)
             actions.pack(fill="x")
             if page == "Repozytorium":
@@ -125,8 +143,7 @@ def main():
                 try:
                     modules, errors = discover(module_directory())
                     entries = [(m, None) for m in modules]
-                    for m in modules:
-                        listing.insert(tk.END, f"{m.name} — {m.version}")
+                    render()
                     description.configure(text="; ".join(errors) or ("Wybierz moduł" if entries else PAGES[page]))
                 except OSError as exc:
                     description.configure(text=str(exc))
