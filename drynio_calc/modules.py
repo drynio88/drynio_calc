@@ -14,14 +14,21 @@ class Module:
 
 def discover(root: Path):
     modules, errors = [], []
+    if root.is_symlink():
+        return modules, ["Invalid module root"]
     if not root.exists():
         return modules, errors
     for folder in sorted(root.iterdir()):
+        if folder.name.startswith(".recovery-"):
+            errors.append(f"{folder.name}: Previous update requires recovery")
+            continue
+        if folder.name.startswith("."):
+            continue
         if not folder.is_dir() or folder.is_symlink():
             continue
         try:
             manifest = folder / "manifest.json"
-            if manifest.is_symlink() or manifest.stat().st_size > 65536:
+            if manifest.is_symlink() or not manifest.is_file() or manifest.stat().st_size > 65536:
                 raise ValueError("Invalid manifest file")
             data = json.loads(manifest.read_text(encoding="utf-8"))
             fields = {key: data[key] for key in Module.__dataclass_fields__}
