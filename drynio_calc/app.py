@@ -1,9 +1,10 @@
-"""Desktop shell; module installation is not enabled yet."""
+"""Desktop shell and module manager."""
 import tkinter as tk
 from threading import Thread
 from queue import Queue, Empty
 from .repository import fetch_catalog
-from tkinter import ttk
+from tkinter import ttk, messagebox
+from .installer import download_install, remove
 from . import __version__
 from .modules import discover, module_directory
 
@@ -38,39 +39,86 @@ def main():
     description.pack(anchor="w")
     results = Queue()
     request_id = 0
-    def load_catalog(token):
+    busy = False
+    current_page = "Pulpit"
+    entries = []
+    listing = tk.Listbox(body, height=12)
+    actions = ttk.Frame(body)
+    def worker(token, operation):
         try:
-            modules = fetch_catalog()
-            message = '\n'.join(f'{m.name} — {m.version} ({m.category})' for m in modules) or PAGES['Repozytorium']
-        except (OSError, ValueError) as exc:
-            message = f'Nie można pobrać katalogu: {exc}'
-        results.put((token, message))
+            results.put((token, operation(), None))
+        except Exception as exc:
+            results.put((token, None, str(exc)))
+    def start(operation):
+        nonlocal busy
+        if busy:
+            return
+        busy = True
+        description.configure(text="Operacja w toku…")
+        Thread(target=worker, args=(request_id, operation), daemon=True).start()
     def poll():
+        nonlocal busy, entries
         try:
-            while True:
-                token, message = results.get_nowait()
-                if token == request_id:
-                    description.configure(text=message)
+            token, data, error = results.get_nowait()
+            busy = False
+            if token == request_id:
+                if error:
+                    description.configure(text=error)
+                elif data is None:
+                    show(current_page)
+                else:
+                    entries = data
+                    listing.delete(0, tk.END)
+                    for module, digest in entries:
+                        listing.insert(tk.END, f"{module.name} — {module.version}")
+                    description.configure(text="Wybierz moduł" if entries else PAGES[current_page])
         except Empty:
             pass
         root.after(100, poll)
+    def selected():
+        indices = listing.curselection()
+        return entries[indices[0]] if indices else None
+    def install_selected():
+        item = selected()
+        if item and not busy and current_page == "Repozytorium":
+            start(lambda: download_install(module_directory(), *item))
+    def remove_selected():
+        item = selected()
+        if item and not busy and current_page == "Moje kalkulatory":
+            if messagebox.askyesno("Usuń", f"Usunąć {item[0].name}?"):
+                start(lambda: remove(module_directory(), item[0].id))
+    install_button = ttk.Button(actions, text="Zainstaluj / Aktualizuj", command=install_selected)
+    remove_button = ttk.Button(actions, text="Usuń", command=remove_selected)
     def show(page):
-        nonlocal request_id
+        nonlocal request_id, current_page, entries
+        if busy:
+            return
         request_id += 1
+        current_page = page
         heading.configure(text=page)
-        if page == "Moje kalkulatory":
-            try:
-                modules, errors = discover(module_directory())
-                lines = [f"{m.name} — {m.version} ({m.category})" for m in modules]
-                lines.extend(errors)
-                description.configure(text="\n".join(lines) or PAGES[page])
-            except OSError as exc:
-                description.configure(text=f"Błąd katalogu: {exc}")
-        elif page == 'Repozytorium':
-            description.configure(text='Pobieranie katalogu…')
-            Thread(target=load_catalog, args=(request_id,), daemon=True).start()
-        else:
-            description.configure(text=PAGES[page])
+        listing.delete(0, tk.END)
+        entries = []
+        listing.pack_forget()
+        actions.pack_forget()
+        install_button.pack_forget()
+        remove_button.pack_forget()
+        description.configure(text=PAGES[page])
+        if page in ("Repozytorium", "Moje kalkulatory"):
+            listing.pack(fill="both", expand=True, pady=12)
+            actions.pack(fill="x")
+            if page == "Repozytorium":
+                install_button.pack(side="left")
+                start(lambda: fetch_catalog(packages=True))
+            else:
+                remove_button.pack(side="left")
+                try:
+                    modules, errors = discover(module_directory())
+                    entries = [(m, None) for m in modules]
+                    for m in modules:
+                        listing.insert(tk.END, f"{m.name} — {m.version}")
+                    description.configure(text="; ".join(errors) or ("Wybierz moduł" if entries else PAGES[page]))
+                except OSError as exc:
+                    description.configure(text=str(exc))
     for page in PAGES:
         ttk.Button(sidebar, text=page, command=lambda p=page: show(p)).pack(fill="x", padx=12, pady=4)
     tk.Label(sidebar, text=f"v{__version__}", bg="#171717", fg="#cccccc").pack(side="bottom", pady=20)
