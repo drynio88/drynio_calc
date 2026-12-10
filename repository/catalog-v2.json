@@ -32,6 +32,38 @@
       "category": "CCTV",
       "description": "Gęstość pikseli i szerokość sceny",
       "sha256": "29c56293252ed7ffad0f86f333aa5f1000562175a273fba8af874c41c941cb44"
+    },
+    {
+      "id": "file_transfer",
+      "name": "File Transfer Time",
+      "version": "1.0.0",
+      "category": "Networking",
+      "description": "Estimate transfer duration using decimal GB, link speed and effective throughput.",
+      "sha256": "ca5cc8f65d7686e709fdc99a73cdcee17808521cfb17341ad4b64171497356e4"
+    },
+    {
+      "id": "energy_cost",
+      "name": "Energy Cost",
+      "version": "1.0.0",
+      "category": "Power",
+      "description": "Estimate electricity consumption and cost for a constant load.",
+      "sha256": "34315bcfb9d2b99292afde9b5a76440fa7f4be71ef820146d15426c558d894b5"
+    },
+    {
+      "id": "ups_runtime",
+      "name": "UPS Runtime",
+      "version": "1.0.0",
+      "category": "Power",
+      "description": "Approximate battery runtime; actual runtime depends on discharge rate, battery age and UPS characteristics.",
+      "sha256": "da69f4214dca491942e072d748c13125dceae6211e5f2de144f4d27661130b84"
+    },
+    {
+      "id": "ohms_law",
+      "name": "Ohm's Law",
+      "version": "1.0.0",
+      "category": "Electronics",
+      "description": "Calculate current and power from DC voltage and resistance.",
+      "sha256": "a3cf4f83985efb0fdc456fa3816d0f9752383e2bc0e8559881e3c4ac182f6b87"
     }
   ]
 }
