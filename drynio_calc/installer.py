@@ -9,6 +9,7 @@ import zipfile
 from pathlib import Path
 from urllib.request import urlopen
 from .modules import discover
+from .definitions import parse
 
 MAX_PACKAGE = 4 * 1024 * 1024
 BASE = "https://github.com/drynio88/drynio_calc/releases/download/"
@@ -42,6 +43,9 @@ def install(root, module, digest, raw):
                 if entry.is_dir() or mode not in (0, stat.S_IFREG):
                     raise ValueError("Invalid archive entry type")
                 (stage / entry.filename).write_bytes(archive.read(entry))
+        definition = stage / "calculator.json"
+        if definition.exists():
+            parse(definition.read_bytes())
         found, errors = discover(stage_root)
         if errors or found != [module]:
             raise ValueError("Manifest mismatch")
