@@ -21,9 +21,21 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install pyinstaller==6.11.1
+      - run: python -m pip install pyinstaller==6.11.1 certifi
       - run: python -m unittest discover -s tests -v
-      - run: python -m PyInstaller --clean --noconfirm --onefile --windowed --name DRYNIO_CALC --paths . scripts/desktop_entry.py
+      - if: runner.os == 'Linux'
+        run: |
+          python -m PyInstaller --clean --noconfirm --onefile --windowed --name DRYNIO_CALC --paths . --collect-data certifi scripts/desktop_entry.py
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("DRYNIO_CALC.spec")
+          s = p.read_text()
+          s = s.replace("pyz = PYZ(", "a.binaries = [entry for entry in a.binaries if not entry[0].startswith(('libfontconfig.so', 'libfreetype.so', 'libexpat.so'))]\n\npyz = PYZ(")
+          p.write_text(s)
+          PY
+          python -m PyInstaller --clean --noconfirm DRYNIO_CALC.spec
+      - if: runner.os == 'Windows'
+        run: python -m PyInstaller --clean --noconfirm --onefile --windowed --name DRYNIO_CALC --paths . --collect-data certifi scripts/desktop_entry.py
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
