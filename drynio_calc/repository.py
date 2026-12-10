@@ -2,9 +2,11 @@
 import json
 import re
 from urllib.request import urlopen
+from urllib.error import HTTPError
 from .modules import Module
 
 CATALOG_URL = "https://raw.githubusercontent.com/drynio88/drynio_calc/main/repository/catalog.json"
+DECLARATIVE_URL = CATALOG_URL.replace('catalog.json', 'catalog-v2.json')
 MAX_BYTES = 262144
 
 def parse_catalog(raw, packages=False):
@@ -37,7 +39,14 @@ def parse_catalog(raw, packages=False):
     return modules
 
 def fetch_catalog(packages=False):
-    with urlopen(CATALOG_URL, timeout=10) as response:
-        if response.geturl() != CATALOG_URL:
-            raise ValueError("Unexpected catalog URL")
-        return parse_catalog(response.read(MAX_BYTES + 1), packages=packages)
+    def fetch(url):
+        with urlopen(url, timeout=10) as response:
+            if response.geturl() != url:
+                raise ValueError("Unexpected catalog URL")
+            return parse_catalog(response.read(MAX_BYTES + 1), packages=packages)
+    try:
+        return fetch(DECLARATIVE_URL)
+    except HTTPError as exc:
+        if exc.code != 404:
+            raise
+        return fetch(CATALOG_URL)
