@@ -20,7 +20,7 @@ class PackageIntegrationTests(unittest.TestCase):
                 packages = Path("dist/modules")
                 root = Path(tmp)/"installed"
                 entries = parse_catalog((packages/"catalog.json").read_bytes(), packages=True)
-                self.assertEqual(len(entries),8)
+                self.assertEqual(len(entries),9)
                 for module,digest in entries:
                     raw = (packages/(module.id+".zip")).read_bytes()
                     self.assertEqual(hashlib.sha256(raw).hexdigest(),digest)

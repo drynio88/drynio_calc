@@ -7,6 +7,8 @@ from scripts.cctv_definitions import DEFINITIONS
 from drynio_calc.definitions import parse
 from scripts.engineering_definitions import DEFINITIONS as ENGINEERING, MODULES as NEW_MODULES
 
+from scripts.packaging_definitions import DEFINITIONS as PACKAGING, MODULES as PACKAGING_MODULES
+
 MODULES = [
     ("cctv_storage", "CCTV Storage", "Estimate recording storage requirements."),
     ("poe", "PoE Budget", "Calculate device power and reserve."),
@@ -18,12 +20,12 @@ def build():
     output = Path("dist/modules")
     output.mkdir(parents=True, exist_ok=True)
     entries = []
-    for mid, name, description, category, version in [(m,n,d,"CCTV","1.2.0") for m,n,d in MODULES] + NEW_MODULES:
+    for mid, name, description, category, version in [(m,n,d,"CCTV","1.2.0") for m,n,d in MODULES] + NEW_MODULES + PACKAGING_MODULES:
         manifest = dict(id=mid, name=name, version=version, category=category, description=description)
         path = output / f"{mid}.zip"
         with ZipFile(path, "w") as archive:
             archive.writestr(ZipInfo("manifest.json"), json.dumps(manifest, ensure_ascii=False).encode("utf-8"))
-            raw = json.dumps((DEFINITIONS | ENGINEERING)[mid], ensure_ascii=False).encode("utf-8")
+            raw = json.dumps((DEFINITIONS | ENGINEERING | PACKAGING)[mid], ensure_ascii=False).encode("utf-8")
             parse(raw)
             archive.writestr(ZipInfo("calculator.json"), raw)
         entries.append(dict(manifest, sha256=hashlib.sha256(path.read_bytes()).hexdigest()))

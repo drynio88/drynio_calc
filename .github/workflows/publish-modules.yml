@@ -4,7 +4,7 @@ on:
     branches: [main]
     paths:
       - scripts/build_modules.py
-      - scripts/cctv_definitions.py
+      - 'scripts/*_definitions.py'
       - .github/workflows/publish-modules.yml
   workflow_dispatch:
 permissions:
