@@ -28,10 +28,18 @@ Tests: `python -m unittest discover -s tests -v`.
 - [ ] Electricity cost: power, operating hours, tariff, monthly/yearly consumption.
 - [ ] Ohm's law: voltage, current, resistance and power from valid independent inputs.
 
-### 0.4 — Hardware and packaging
+### 0.4 — Hardware
 - [ ] VRAM requirements: model parameters, quantization, KV cache and overhead; estimate only.
-- [ ] Palletization: rectangular layouts, rotation, stack height and load constraints; no guarantee of optimal packing.
-- [ ] Cardboard mass and area: sheet dimensions, grammage, quantity and waste.
+
+
+### Corrugated Packaging — approved industry pack (release TBD)
+- [ ] FEFCO Blank Size: initially 0200, 0201 and 0204; internal dimensions, configurable flute allowances and glue flap, separate net and gross blank dimensions. Validate against approved drawings before production use.
+- [ ] Board Weight & Area: sheet dimensions, grammage, quantity, net/gross area and mass; explicit waste assumptions.
+- [ ] Palletization: assembled boxes, rectangular layer layouts with rotation, pallet dimensions, height and weight limits; no guarantee of optimal packing.
+- [ ] Flat Pack Palletization: actual folded footprint and thickness or measured bundle dimensions, bundle quantity, pallet height and load limits.
+- [ ] BCT Estimator: simplified McKee estimate with ECT, board caliper and box perimeter, consistent units and documented applicability; not a substitute for compression testing.
+
+Use English names, fields, descriptions and results. Keep technological allowances configurable rather than assuming a universal factory standard. Confirm FEFCO formulas and palletization assumptions before implementation. Do not duplicate the previously approved palletization and cardboard mass modules.
 
 ### 0.5 — Integrated CCTV design
 - [ ] Complete CCTV project: camera count, recording, storage, bandwidth, PoE, UPS, energy and indicative cost; reuse existing calculation logic.
