@@ -4,10 +4,10 @@ from tkinter import ttk
 from .cctv import storage, poe, bandwidth, dori
 
 FORMS = {
-    "cctv_storage": (storage, [("Kamery",6),("Bitrate Mb/s",4),("Dni",14),("Nagrywanie %",100),("Zapas %",20)], ["GB/dzień","TB","TB z zapasem"]),
-    "poe": (poe, [("Urządzenia",6),("Moc maks. W",8),("Zapas %",25)], ["Moc W","Budżet W"]),
-    "bandwidth": (bandwidth, [("Kamery",6),("Bitrate Mb/s",4),("Zapas %",25)], ["Mb/s","Mb/s z zapasem"]),
-    "dori": (dori, [("Piksele poziomo",2560),("Szerokość sceny m",10)], ["px/m","Detekcja m","Obserwacja m","Rozpoznanie m","Identyfikacja m"]),
+    "cctv_storage": (storage, [("Cameras",6),("Bitrate Mb/s",4),("Days",14),("Recording (%)",100),("Reserve (%)",20)], ["GB/day","TB","TB with reserve"]),
+    "poe": (poe, [("Devices",6),("Maximum power (W)",8),("Reserve (%)",25)], ["Power (W)","Budget (W)"]),
+    "bandwidth": (bandwidth, [("Cameras",6),("Bitrate Mb/s",4),("Reserve (%)",25)], ["Mb/s","Mb/s with reserve"]),
+    "dori": (dori, [("Horizontal pixels",2560),("Scene width (m)",10)], ["px/m","Detection width (m)","Observation width (m)","Recognition width (m)","Identification width (m)"]),
 }
 
 def open_calculator(parent, module_id):
@@ -32,7 +32,7 @@ def open_calculator(parent, module_id):
             result.configure(text="\n".join(f"{label}: {value:.3f}" for label,value in zip(labels,values)))
         except (ValueError, OverflowError) as exc:
             result.configure(text=str(exc))
-    ttk.Button(frame,text="Oblicz",command=calculate).grid(row=len(fields),columnspan=2,pady=12)
+    ttk.Button(frame,text="Calculate",command=calculate).grid(row=len(fields),columnspan=2,pady=12)
     result.grid(row=len(fields)+1,columnspan=2,sticky="w")
     calculate()
 
@@ -70,6 +70,6 @@ def open_definition(parent, name, data):
             result.configure(text="\n".join(f"{label}: {value:.6g}" for label,value in rows))
         except (ValueError, OverflowError) as exc:
             result.configure(text=str(exc))
-    ttk.Button(frame,text="Oblicz",command=run).grid(row=len(entries),columnspan=2,pady=12)
+    ttk.Button(frame,text="Calculate",command=run).grid(row=len(entries),columnspan=2,pady=12)
     result.grid(row=len(entries)+1,columnspan=2,sticky="w")
     run()

@@ -8,17 +8,17 @@ from drynio_calc.definitions import parse
 from scripts.engineering_definitions import DEFINITIONS as ENGINEERING, MODULES as NEW_MODULES
 
 MODULES = [
-    ("cctv_storage", "Pojemność dysków CCTV", "Szacowanie miejsca na nagrania"),
-    ("poe", "Budżet PoE", "Moc urządzeń i zapas"),
-    ("bandwidth", "Przepustowość sieci", "Łączny bitrate kamer"),
-    ("dori", "DORI", "Gęstość pikseli i szerokość sceny"),
+    ("cctv_storage", "CCTV Storage", "Estimate recording storage requirements."),
+    ("poe", "PoE Budget", "Calculate device power and reserve."),
+    ("bandwidth", "Network Bandwidth", "Calculate aggregate camera bitrate."),
+    ("dori", "DORI", "Estimate pixel density and scene widths."),
 ]
 
 def build():
     output = Path("dist/modules")
     output.mkdir(parents=True, exist_ok=True)
     entries = []
-    for mid, name, description, category, version in [(m,n,d,"CCTV","1.1.0") for m,n,d in MODULES] + NEW_MODULES:
+    for mid, name, description, category, version in [(m,n,d,"CCTV","1.2.0") for m,n,d in MODULES] + NEW_MODULES:
         manifest = dict(id=mid, name=name, version=version, category=category, description=description)
         path = output / f"{mid}.zip"
         with ZipFile(path, "w") as archive:

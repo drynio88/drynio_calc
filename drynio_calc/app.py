@@ -15,10 +15,10 @@ from . import __version__
 from .modules import discover, module_directory
 
 PAGES = {
-    "Pulpit": "Modular Engineering Toolkit",
-    "Moje kalkulatory": "Nie zainstalowano jeszcze modułów.",
-    "Repozytorium": "Brak opublikowanych modułów.",
-    "Ustawienia": "Wybierz wygląd aplikacji.",
+    "Dashboard": "Modular Engineering Toolkit",
+    "My Calculators": "No calculators installed yet.",
+    "Repository": "No published calculators.",
+    "Settings": "Choose the application theme.",
 }
 
 def main():
@@ -56,19 +56,19 @@ def main():
             save_theme(preferences_path(), theme.get())
             apply_theme(root, theme.get(), native)
         except (OSError, ValueError, tk.TclError) as exc:
-            messagebox.showerror("Ustawienia", str(exc))
-    for value, label in (("system","Systemowy"),("light","Jasny"),("dark","Ciemny")):
+            messagebox.showerror("Settings", str(exc))
+    for value, label in (("system","System"),("light","Light"),("dark","Dark")):
         ttk.Radiobutton(settings, text=label, value=value, variable=theme, command=change_theme).pack(anchor="w", pady=6)
     results = Queue()
     request_id = 0
     busy = False
-    current_page = "Pulpit"
+    current_page = "Dashboard"
     entries = []
     search = tk.StringVar()
     search_entry = ttk.Entry(body, textvariable=search)
     listing = ttk.Treeview(body, columns=("version","status"), selectmode="browse", height=12)
-    listing.heading("#0", text="Kategoria / kalkulator")
-    listing.heading("version", text="Wersja")
+    listing.heading("#0", text="Category / Calculator")
+    listing.heading("version", text="Version")
     listing.column("version", width=90, stretch=False)
     listing.heading("status", text="Status")
     listing.column("status", width=140, stretch=False)
@@ -96,7 +96,7 @@ def main():
             parent = listing.insert("", "end", text=category, open=True)
             for item in items:
                 module = item[0]
-                node = listing.insert(parent, "end", text=module.name, values=(module.version, status(module) if current_page == "Repozytorium" else "Installed"))
+                node = listing.insert(parent, "end", text=module.name, values=(module.version, status(module) if current_page == "Repository" else "Installed"))
                 visible[node] = item
     search.trace_add("write", lambda *_: render())
     actions = ttk.Frame(body)
@@ -110,7 +110,7 @@ def main():
         if busy:
             return
         busy = True
-        description.configure(text="Operacja w toku…")
+        description.configure(text="Working…")
         Thread(target=worker, args=(request_id, operation), daemon=True).start()
     def poll():
         nonlocal busy, entries
@@ -125,7 +125,7 @@ def main():
                 else:
                     entries = data
                     render()
-                    description.configure(text="Wybierz moduł" if entries else PAGES[current_page])
+                    description.configure(text="Select a calculator" if entries else PAGES[current_page])
         except Empty:
             pass
         root.after(100, poll)
@@ -138,16 +138,16 @@ def main():
     listing.bind("<<TreeviewSelect>>", describe)
     def install_selected():
         item = selected()
-        if item and not busy and current_page == "Repozytorium":
+        if item and not busy and current_page == "Repository":
             start(lambda: download_install(module_directory(), *item))
     def remove_selected():
         item = selected()
-        if item and not busy and current_page == "Moje kalkulatory":
-            if messagebox.askyesno("Usuń", f"Usunąć {item[0].name}?"):
+        if item and not busy and current_page == "My Calculators":
+            if messagebox.askyesno("Remove", f"Remove {item[0].name}?"):
                 start(lambda: remove(module_directory(), item[0].id))
     def open_selected():
         item = selected()
-        if item and not busy and (current_page == "Moje kalkulatory" or (current_page == "Repozytorium" and item[0].id in installed)):
+        if item and not busy and (current_page == "My Calculators" or (current_page == "Repository" and item[0].id in installed)):
             try:
                 data = load_installed(module_directory(), item[0].id)
                 if data is not None:
@@ -155,18 +155,18 @@ def main():
                 elif item[0].id in FORMS:
                     open_calculator(root, item[0].id)
                 else:
-                    messagebox.showinfo("Moduł", "Brak obsługi tego kalkulatora.")
+                    messagebox.showinfo("Module", "This calculator is not supported.")
             except (OSError, ValueError) as exc:
-                messagebox.showerror("Moduł", str(exc))
+                messagebox.showerror("Module", str(exc))
     def double_click(event):
         node = listing.identify_row(event.y)
         if node in visible:
             listing.selection_set(node)
             open_selected()
     listing.bind("<Double-1>", double_click)
-    open_button = ttk.Button(actions, text="Otwórz", command=open_selected)
-    install_button = ttk.Button(actions, text="Zainstaluj / Aktualizuj", command=install_selected)
-    remove_button = ttk.Button(actions, text="Usuń", command=remove_selected)
+    open_button = ttk.Button(actions, text="Open", command=open_selected)
+    install_button = ttk.Button(actions, text="Install / Update", command=install_selected)
+    remove_button = ttk.Button(actions, text="Remove", command=remove_selected)
     def show(page):
         nonlocal request_id, current_page, entries
         if busy:
@@ -186,9 +186,9 @@ def main():
         remove_button.pack_forget()
         open_button.pack_forget()
         description.configure(text=PAGES[page])
-        if page == "Ustawienia":
+        if page == "Settings":
             settings.pack(anchor="w", pady=12)
-        if page in ("Repozytorium", "Moje kalkulatory"):
+        if page in ("Repository", "My Calculators"):
             search_entry.pack(fill="x", pady=(12, 0))
             listing.pack(fill="both", expand=True, pady=12)
             details.pack(fill="x", pady=(0,12))
@@ -199,7 +199,7 @@ def main():
                 installed.update((m.id,m) for m in local)
             except (OSError, ValueError):
                 pass
-            if page == "Repozytorium":
+            if page == "Repository":
                 install_button.pack(side="left")
                 start(lambda: fetch_catalog(packages=True))
             else:
@@ -210,12 +210,12 @@ def main():
                     modules, errors = discover(module_directory())
                     entries = [(m, None) for m in modules]
                     render()
-                    description.configure(text="; ".join(errors) or ("Wybierz moduł" if entries else PAGES[page]))
+                    description.configure(text="; ".join(errors) or ("Select a calculator" if entries else PAGES[page]))
                 except (OSError, ValueError) as exc:
                     description.configure(text=str(exc))
     for page in PAGES:
         ttk.Button(sidebar, text="[ " + page + " ]", style="Terminal.TButton", command=lambda p=page: show(p)).pack(fill="x", padx=12, pady=4)
     ttk.Label(sidebar, text=f"v{__version__} // READY", style="Terminal.TLabel").pack(side="bottom", pady=20)
-    show("Pulpit")
+    show("Dashboard")
     root.after(100, poll)
     root.mainloop()
