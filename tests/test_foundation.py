@@ -7,4 +7,4 @@ class FoundationTests(unittest.TestCase):
         self.assertEqual(__version__, "0.0.6")
 
     def test_navigation(self):
-        self.assertEqual(set(PAGES), {"Pulpit", "Moje kalkulatory", "Repozytorium", "Ustawienia"})
+        self.assertEqual(set(PAGES), {"Dashboard", "My Calculators", "Repository", "Settings"})
